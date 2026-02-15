@@ -30,12 +30,21 @@ public class GameManager : MonoBehaviour
 
     [Header("Tuning")]
     public float finishExtraOffset = 6f; // extra gap before finish point
-
+    [Header("UI Panels")]
+    public GameObject StartGamePanel;   // assign in inspector
     public GameObject LevelCompletePanel; // assign in inspector
+    public GameObject LevelFailedPanel;   // assign in inspector
 
-    // New flag to indicate level finished
+    // New flag to indicate level finished (success or fail)
     [HideInInspector]
     public bool levelComplete = false;
+
+    // Add this flag
+    [HideInInspector]
+    public bool gameStarted = false;
+
+    // When true, the next scene load should skip showing the start panel and not pause time.
+    private static bool skipStartPanelOnLoad = false;
 
     private void Awake()
     {
@@ -46,9 +55,44 @@ public class GameManager : MonoBehaviour
         }
         Instance = this;
     }
+
     void Start()
     {
         SpawnLevel();
+
+        // Only pause the game if there is a start panel to show and we are not skipping it.
+        if (skipStartPanelOnLoad)
+        {
+            // previous request asked to skip showing the start UI on the next load:
+            gameStarted = true;
+            if (StartGamePanel != null)
+                StartGamePanel.SetActive(false);
+            Time.timeScale = 1f;
+            skipStartPanelOnLoad = false;
+        }
+        else if (StartGamePanel != null)
+        {
+            // Show the start UI and pause gameplay until the player presses Start.
+            StartGamePanel.SetActive(true);
+            gameStarted = false;
+            Time.timeScale = 0f;
+        }
+        else
+        {
+            // No start panel assigned — do not change Time.timeScale here.
+            gameStarted = true;
+        }
+    }
+
+    // Call this from your Start button's OnClick event
+    public void StartGame()
+    {
+        gameStarted = true;
+        if (StartGamePanel != null)
+            StartGamePanel.SetActive(false);
+
+        // Resume gameplay if it was paused for the start panel.
+        Time.timeScale = 1f;
     }
 
     public void SpawnLevel()
@@ -123,7 +167,7 @@ public class GameManager : MonoBehaviour
 
     public void OnLevelComplete()
     {
-        if (levelComplete) return; // already completed
+        if (levelComplete) return; // already completed/failed
         levelComplete = true;
 
         // Show level complete UI
@@ -132,13 +176,31 @@ public class GameManager : MonoBehaviour
             LevelCompletePanel.SetActive(true);
         }
 
-        // stop time so gameplay halts; UI still responds to clicks
+        // pause only because we are showing a result UI
         Time.timeScale = 0f;
     }
 
-    // Hook this to your "Next Level" button (Button onClick)
+    // Called when player fails (currentValue dropped below 1)
+    public void OnLevelFail()
+    {
+        if (levelComplete) return; // already finished
+        levelComplete = true;
+
+        if (LevelFailedPanel != null)
+        {
+            LevelFailedPanel.SetActive(true);
+        }
+
+        // pause only because we are showing a result UI
+        Time.timeScale = 0f;
+    }
+
+    // Hook this to your "Next Level" or "Retry" button (Button onClick)
     public void NextLevel()
     {
+        // Request that the next scene load skip the start panel and not pause on Start.
+        skipStartPanelOnLoad = true;
+
         // restore time and reset flag before reloading scene
         Time.timeScale = 1f;
         levelComplete = false;

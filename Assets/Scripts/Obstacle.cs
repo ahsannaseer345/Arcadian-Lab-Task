@@ -13,6 +13,7 @@ public class Obstacle : MonoBehaviour
         {
             //Debug.Log($"Hit obstacle! Removing {removeCount} segments.");
             head.RemoveTail(removeCount);
+            Destroy(gameObject);
         }
     }
 }

@@ -11,8 +11,8 @@ public class PlayerMovement : MonoBehaviour
 
     void Update()
     {
-        // stop all movement/input when level is complete
-        if (GameManager.Instance != null && GameManager.Instance.levelComplete)
+        // Only allow movement if game has started and not complete
+        if (GameManager.Instance == null || !GameManager.Instance.gameStarted || GameManager.Instance.levelComplete)
             return;
 
         // Auto forward
